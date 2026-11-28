@@ -45,7 +45,7 @@
             background: rgba(212, 175, 55, 0.12);
             border: 1px solid rgba(212, 175, 55, 0.4);
             color: var(--gold);
-            padding: 8px 18px;
+            padding: 9px 20px;
             border-radius: 20px;
             font-size: 14px;
             font-weight: 600;
@@ -53,10 +53,15 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: transform 0.15s, background 0.2s;
+            transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
         }
         .audio-btn:active { transform: scale(0.95); background: rgba(212, 175, 55, 0.25); }
-        .audio-btn-small { padding: 4px 12px; font-size: 12px; margin-top: 8px; }
+        .audio-btn.playing {
+            background: rgba(212, 175, 55, 0.3);
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.35);
+        }
+        .audio-btn-small { padding: 6px 14px; font-size: 12px; margin-top: 10px; }
 
         .root-tag { background: #2a2f37; padding: 4px 12px; border-radius: 12px; font-size: 14px; color: var(--gold); direction: rtl; }
         .translation { font-size: 22px; font-weight: 600; margin: 10px 0; }
@@ -94,8 +99,7 @@
     <div class="card" id="flashcard" onclick="flipCard()">
         <div class="card-face card-front">
             <div class="arabic-word" id="word-ar"></div>
-            <!-- event.stopPropagation() не дает карточке перевернуться при клике на звук -->
-            <button class="audio-btn" onclick="event.stopPropagation(); playWordAudio()">
+            <button class="audio-btn" id="btn-play-word" onclick="event.stopPropagation(); playWordAudio()">
                 🔊 <span id="listen-word-txt">Слушать</span>
             </button>
             <div class="hint" id="tap-hint"></div>
@@ -106,8 +110,8 @@
             <div class="context-box">
                 <div class="context-ar" id="ctx-ar"></div>
                 <div class="context-tr" id="ctx-tr"></div>
-                <button class="audio-btn audio-btn-small" onclick="event.stopPropagation(); playContextAudio()">
-                    🔊 <span id="listen-ctx-txt">Фраза</span>
+                <button class="audio-btn audio-btn-small" id="btn-play-ctx" onclick="event.stopPropagation(); playContextAudio()">
+                    🔊 <span id="listen-ctx-txt">Озвучить фразу</span>
                 </button>
             </div>
         </div>
@@ -126,32 +130,32 @@
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.expand(); }
 
-    // Поле audio (опционально): если добавить "audio": "audio/umrah/1.mp3", включится ваш MP3.
-    // Если поля audio нет — сработает встроенный арабский голос браузера.
+    // Поля audio и ctx_audio прописаны заранее.
+    // Если MP3-файлы еще не загружены в папку audio/ на GitHub, плеер автоматически включит онлайн-озвучку.
     const episodesData = {
         umrah: {
             title: { ru: "🕌 1. Умра", en: "🕌 1. Umrah", az: "🕌 1. Ümrə" },
             words: [
-                { ar: "رِحْلَةٌ", root: "ر - ح - ل", tr: { ru: "Путешествие, поездка", en: "Journey, trip", az: "Səyahət, səfər" }, ctx_ar: "نَبْدَأُ رِحْلَةَ الْعُمْرَةِ مِنْ بَاكُو", ctx_tr: { ru: "Мы начинаем путешествие Умры из Баку", en: "We start the Umrah journey from Baku", az: "Bakıdan Ümrə səyahətinə başlayırıq" } },
-                { ar: "الطَّائِرَةُ", root: "ط - ي - ر", tr: { ru: "Самолет", en: "Airplane", az: "Təyyarə" }, ctx_ar: "نَحْنُ الْآنَ فِي الطَّائِرَةِ", ctx_tr: { ru: "Мы сейчас в самолете", en: "We are now on the airplane", az: "Biz indi təyyarədəyik" } },
-                { ar: "السَّحَابُ", root: "س - ح - ب", tr: { ru: "Облака", en: "Clouds", az: "Buludlar" }, ctx_ar: "الْجَوُّ جَمِيلٌ فَوْقَ السَّحَابِ", ctx_tr: { ru: "Погода прекрасна над облаками", en: "The weather is beautiful above the clouds", az: "Buludların üzərində hava gözəldir" } },
-                { ar: "الْأَرْضُ الْمُقَدَّسَةُ", root: "ق - د - س", tr: { ru: "Священная земля", en: "Holy land", az: "Müqəddəs torpaq" }, ctx_ar: "نَقْتَرِبُ مِنَ الْأَرْضِ الْمُقَدَّسَةِ", ctx_tr: { ru: "Мы приближаемся к священной земле", en: "We are approaching the holy land", az: "Müqəddəs torpağa yaxınlaşırıq" } },
-                { ar: "حَقَائِبُ", root: "ح - ق - ب", tr: { ru: "Чемоданы, багаж", en: "Bags, luggage", az: "Çamadanlar, yük" }, ctx_ar: "نَضَعُ حَقَائِبَنَا فِي الْفُنْدُقِ", ctx_tr: { ru: "Мы оставляем наши чемоданы в отеле", en: "We put our bags in the hotel", az: "Çamadanlarımızı otelə qoyuruq" } },
-                { ar: "الْحَرَمُ", root: "ح - ر - م", tr: { ru: "Заповедная мечеть (Харам)", en: "The Sanctuary (Haram)", az: "Hərəm (Məscidül-Həram)" }, ctx_ar: "ثُمَّ نَنْزِلُ إِلَى الْحَرَمِ", ctx_tr: { ru: "Затем мы спускаемся в Харам", en: "Then we go down to the Haram", az: "Sonra Hərəmə enirik" } },
-                { ar: "الشُّعُورُ", root: "ش - ع - ر", tr: { ru: "Чувство, ощущение", en: "Feeling, sensation", az: "Hiss, duyğu" }, ctx_ar: "الشُّعُورُ هُنَا رَائِعٌ جِدًّا", ctx_tr: { ru: "Ощущение здесь просто потрясающее", en: "The feeling here is truly wonderful", az: "Buradakı hiss çox möhtəşəmdir" } },
-                { ar: "نَطُوفُ", root: "ط - و - ف", tr: { ru: "Мы совершаем таваф", en: "We perform Tawaf", az: "Təvaf edirik" }, ctx_ar: "نَطُوفُ حَوْلَ الْكَعْبَةِ", ctx_tr: { ru: "Мы совершаем обход вокруг Каабы", en: "We circumambulate around the Kaaba", az: "Kəbənin ətrafında təvaf edirik" } },
-                { ar: "نَسْعَى", root: "س - ع - ي", tr: { ru: "Мы совершаем сай", en: "We perform Sa'i", az: "Səy edirik" }, ctx_ar: "نَسْعَى بَيْنَ الصَّفَا وَالْمَرْوَةِ", ctx_tr: { ru: "Мы совершаем сай между Сафой и Марвой", en: "We perform Sa'i between Safa and Marwa", az: "Səfa və Mərvə arasında səy edirik" } },
-                { ar: "سَاحَاتٌ", root: "س - و - ح", tr: { ru: "Площади, дворы", en: "Courtyards, plazas", az: "Meydanlar, həyətlər" }, ctx_ar: "نَمْشِي فِي سَاحَاتِ الْمَسْجِدِ", ctx_tr: { ru: "Мы гуляем по площадям мечети", en: "We walk in the courtyards of the mosque", az: "Məscidin həyətlərində gəzirik" } },
-                { ar: "الْحَمَامُ", root: "ح - م - م", tr: { ru: "Голуби", en: "Pigeons", az: "Göyərçinlər" }, ctx_ar: "نُشَاهِدُ النَّاسَ وَالْحَمَامَ", ctx_tr: { ru: "Мы наблюдаем за людьми и голубями", en: "We watch the people and the pigeons", az: "İnsanları və göyərçinləri izləyirik" } },
-                { ar: "النُّورُ", root: "ن - و - ر", tr: { ru: "Свет, сияние", en: "Light, radiance", az: "Nur, işıq" }, ctx_ar: "يَكُونُ الْمَكَانُ مَلِيئًا بِالنُّورِ", ctx_tr: { ru: "Это место наполнено светом", en: "The place is filled with light", az: "Məkan nurla dolu olur" } }
+                { ar: "رِحْلَةٌ", audio: "audio/umrah/w_1.mp3", root: "ر - ح - ل", tr: { ru: "Путешествие, поездка", en: "Journey, trip", az: "Səyahət, səfər" }, ctx_ar: "نَبْدَأُ رِحْلَةَ الْعُمْرَةِ مِنْ بَاكُو", ctx_audio: "audio/umrah/c_1.mp3", ctx_tr: { ru: "Мы начинаем путешествие Умры из Баку", en: "We start the Umrah journey from Baku", az: "Bakıdan Ümrə səyahətinə başlayırıq" } },
+                { ar: "الطَّائِرَةُ", audio: "audio/umrah/w_2.mp3", root: "ط - ي - ر", tr: { ru: "Самолет", en: "Airplane", az: "Təyyarə" }, ctx_ar: "نَحْنُ الْآنَ فِي الطَّائِرَةِ", ctx_audio: "audio/umrah/c_2.mp3", ctx_tr: { ru: "Мы сейчас в самолете", en: "We are now on the airplane", az: "Biz indi təyyarədəyik" } },
+                { ar: "السَّحَابُ", audio: "audio/umrah/w_3.mp3", root: "س - ح - ب", tr: { ru: "Облака", en: "Clouds", az: "Buludlar" }, ctx_ar: "الْجَوُّ جَمِيلٌ فَوْقَ السَّحَابِ", ctx_audio: "audio/umrah/c_3.mp3", ctx_tr: { ru: "Погода прекрасна над облаками", en: "The weather is beautiful above the clouds", az: "Buludların üzərində hava gözəldir" } },
+                { ar: "الْأَرْضُ الْمُقَدَّسَةُ", audio: "audio/umrah/w_4.mp3", root: "ق - د - س", tr: { ru: "Священная земля", en: "Holy land", az: "Müqəddəs torpaq" }, ctx_ar: "نَقْتَرِبُ مِنَ الْأَرْضِ الْمُقَدَّسَةِ", ctx_audio: "audio/umrah/c_4.mp3", ctx_tr: { ru: "Мы приближаемся к священной земле", en: "We are approaching the holy land", az: "Müqəddəs torpağa yaxınlaşırıq" } },
+                { ar: "حَقَائِبُ", audio: "audio/umrah/w_5.mp3", root: "ح - ق - ب", tr: { ru: "Чемоданы, багаж", en: "Bags, luggage", az: "Çamadanlar, yük" }, ctx_ar: "نَضَعُ حَقَائِبَنَا فِي الْفُنْدُقِ", ctx_audio: "audio/umrah/c_5.mp3", ctx_tr: { ru: "Мы оставляем наши чемоданы в отеле", en: "We put our bags in the hotel", az: "Çamadanlarımızı otelə qoyuruq" } },
+                { ar: "الْحَرَمُ", audio: "audio/umrah/w_6.mp3", root: "ح - ر - م", tr: { ru: "Заповедная мечеть (Харам)", en: "The Sanctuary (Haram)", az: "Hərəm (Məscidül-Həram)" }, ctx_ar: "ثُمَّ نَنْزِلُ إِلَى الْحَرَمِ", ctx_audio: "audio/umrah/c_6.mp3", ctx_tr: { ru: "Затем мы спускаемся в Харам", en: "Then we go down to the Haram", az: "Sonra Hərəmə enirik" } },
+                { ar: "الشُّعُورُ", audio: "audio/umrah/w_7.mp3", root: "ش - ع - ر", tr: { ru: "Чувство, ощущение", en: "Feeling, sensation", az: "Hiss, duyğu" }, ctx_ar: "الشُّعُورُ هُنَا رَائِعٌ جِدًّا", ctx_audio: "audio/umrah/c_7.mp3", ctx_tr: { ru: "Ощущение здесь просто потрясающее", en: "The feeling here is truly wonderful", az: "Buradakı hiss çox möhtəşəmdir" } },
+                { ar: "نَطُوفُ", audio: "audio/umrah/w_8.mp3", root: "ط - و - ف", tr: { ru: "Мы совершаем таваф", en: "We perform Tawaf", az: "Təvaf edirik" }, ctx_ar: "نَطُوفُ حَوْلَ الْكَعْبَةِ", ctx_audio: "audio/umrah/c_8.mp3", ctx_tr: { ru: "Мы совершаем обход вокруг Каабы", en: "We circumambulate around the Kaaba", az: "Kəbənin ətrafında təvaf edirik" } },
+                { ar: "نَسْعَى", audio: "audio/umrah/w_9.mp3", root: "س - ع - ي", tr: { ru: "Мы совершаем сай", en: "We perform Sa'i", az: "Səy edirik" }, ctx_ar: "نَسْعَى بَيْنَ الصَّفَا وَالْمَرْوَةِ", ctx_audio: "audio/umrah/c_9.mp3", ctx_tr: { ru: "Мы совершаем сай между Сафой и Марвой", en: "We perform Sa'i between Safa and Marwa", az: "Səfa və Mərvə arasında səy edirik" } },
+                { ar: "سَاحَاتٌ", audio: "audio/umrah/w_10.mp3", root: "س - و - ح", tr: { ru: "Площади, дворы", en: "Courtyards, plazas", az: "Meydanlar, həyətlər" }, ctx_ar: "نَمْشِي فِي سَاحَاتِ الْمَسْجِدِ", ctx_audio: "audio/umrah/c_10.mp3", ctx_tr: { ru: "Мы гуляем по площадям мечети", en: "We walk in the courtyards of the mosque", az: "Məscidin həyətlərində gəzirik" } },
+                { ar: "الْحَمَامُ", audio: "audio/umrah/w_11.mp3", root: "ح - م - م", tr: { ru: "Голуби", en: "Pigeons", az: "Göyərçinlər" }, ctx_ar: "نُشَاهِدُ النَّاسَ وَالْحَمَامَ", ctx_audio: "audio/umrah/c_11.mp3", ctx_tr: { ru: "Мы наблюдаем за людьми и голубями", en: "We watch the people and the pigeons", az: "İnsanları və göyərçinləri izləyirik" } },
+                { ar: "النُّورُ", audio: "audio/umrah/w_12.mp3", root: "ن - و - ر", tr: { ru: "Свет, сияние", en: "Light, radiance", az: "Nur, işıq" }, ctx_ar: "يَكُونُ الْمَكَانُ مَلِيئًا بِالنُّورِ", ctx_audio: "audio/umrah/c_12.mp3", ctx_tr: { ru: "Это место наполнено светом", en: "The place is filled with light", az: "Məkan nurla dolu olur" } }
             ]
         },
         sheki: {
             title: { ru: "🏔 2. Шеки", en: "🏔 2. Sheki", az: "🏔 2. Şəki" },
             words: [
-                { ar: "الْجِبَالُ", root: "ج - ب - ل", tr: { ru: "Горы", en: "Mountains", az: "Dağlar" }, ctx_ar: "نَتَّجِهُ إِلَى الْجِبَالِ فِي شَكِي", ctx_tr: { ru: "Мы направляемся в горы в Шеки", en: "We head to the mountains in Sheki", az: "Şəkidəki dağlara doğru gedirik" } },
-                { ar: "الْغَابَةُ", root: "غ - ي - ب", tr: { ru: "Лес", en: "Forest", az: "Meşə" }, ctx_ar: "الْهَوَاءُ نَقِيٌّ فِي الْغَابَةِ", ctx_tr: { ru: "Воздух в лесу чистый", en: "The air in the forest is fresh", az: "Meşədə hava təmizdir" } },
-                { ar: "الشَّايُ", root: "ش - و - ي", tr: { ru: "Чай", en: "Tea", az: "Çay" }, ctx_ar: "نَشْرَبُ الشَّايَ السَّاخِنَ", ctx_tr: { ru: "Мы пьем горячий чай", en: "We drink hot tea", az: "İsti çay içirik" } }
+                { ar: "الْجِبَالُ", audio: "audio/sheki/w_1.mp3", root: "ج - ب - ل", tr: { ru: "Горы", en: "Mountains", az: "Dağlar" }, ctx_ar: "نَتَّجِهُ إِلَى الْجِبَالِ فِي شَكِي", ctx_audio: "audio/sheki/c_1.mp3", ctx_tr: { ru: "Мы направляемся в горы в Шеки", en: "We head to the mountains in Sheki", az: "Şəkidəki dağlara doğru gedirik" } },
+                { ar: "الْغَابَةُ", audio: "audio/sheki/w_2.mp3", root: "غ - ي - ب", tr: { ru: "Лес", en: "Forest", az: "Meşə" }, ctx_ar: "الْهَوَاءُ نَقِيٌّ فِي الْغَابَةِ", ctx_audio: "audio/sheki/c_2.mp3", ctx_tr: { ru: "Воздух в лесу чистый", en: "The air in the forest is fresh", az: "Meşədə hava təmizdir" } },
+                { ar: "الشَّايُ", audio: "audio/sheki/w_3.mp3", root: "ش - و - ي", tr: { ru: "Чай", en: "Tea", az: "Çay" }, ctx_ar: "نَشْرَبُ الشَّايَ السَّاخِنَ", ctx_audio: "audio/sheki/c_3.mp3", ctx_tr: { ru: "Мы пьем горячий чай", en: "We drink hot tea", az: "İsti çay içirik" } }
             ]
         }
     };
@@ -164,44 +168,74 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     let currentEpisode = episodesData[urlParams.get('ep')] ? urlParams.get('ep') : 'umrah';
-    let currentLang = 'ru';
+    let currentLang = ['ru', 'en', 'az'].includes(urlParams.get('lang')) ? urlParams.get('lang') : 'ru';
     let queue = [];
     let learnedCount = 0;
     let isFlipped = false;
     let currentAudioPlayer = null;
 
-    // Функция озвучки: сначала ищет MP3 автора, если нет — читает через синтезатор речи (ar-SA)
-    function speakArabic(text, mp3Url = null) {
+    function stopAllAudio() {
         if (currentAudioPlayer) {
             currentAudioPlayer.pause();
+            currentAudioPlayer.currentTime = 0;
             currentAudioPlayer = null;
         }
         window.speechSynthesis?.cancel();
+        document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing'));
+    }
+
+    // 3-уровневая озвучка: 1) локальный MP3 -> 2) онлайн Audio TTS -> 3) системный speechSynthesis
+    function speakArabic(text, mp3Url, btnElement) {
+        stopAllAudio();
+        if (btnElement) btnElement.classList.add('playing');
+
+        const clearGlow = () => {
+            if (btnElement) btnElement.classList.remove('playing');
+        };
+
+        const playOnlineTTS = () => {
+            const ttsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
+            const onlineAudio = new Audio(ttsUrl);
+            currentAudioPlayer = onlineAudio;
+            onlineAudio.onended = clearGlow;
+            onlineAudio.onerror = () => playBrowserTTS(text, clearGlow);
+            onlineAudio.play().catch(() => playBrowserTTS(text, clearGlow));
+        };
 
         if (mp3Url) {
-            currentAudioPlayer = new Audio(mp3Url);
-            currentAudioPlayer.play().catch(() => fallbackTTS(text));
+            const localAudio = new Audio(mp3Url);
+            currentAudioPlayer = localAudio;
+            localAudio.onended = clearGlow;
+            localAudio.onerror = playOnlineTTS;
+            localAudio.play().catch(playOnlineTTS);
         } else {
-            fallbackTTS(text);
+            playOnlineTTS();
         }
     }
 
-    function fallbackTTS(text) {
-        if (!('speechSynthesis' in window)) return;
+    function playBrowserTTS(text, onDone) {
+        if (!('speechSynthesis' in window)) {
+            onDone();
+            return;
+        }
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'ar-SA';
-        utterance.rate = 0.85; // Чуть медленнее для четкого восприятия огласовок
+        utterance.rate = 0.85;
+        utterance.onend = onDone;
+        utterance.onerror = onDone;
         window.speechSynthesis.speak(utterance);
     }
 
     function playWordAudio() {
         if (queue.length === 0) return;
-        speakArabic(queue[0].ar, queue[0].audio || null);
+        const btn = document.getElementById('btn-play-word');
+        speakArabic(queue[0].ar, queue[0].audio || null, btn);
     }
 
     function playContextAudio() {
         if (queue.length === 0) return;
-        speakArabic(queue[0].ctx_ar, queue[0].ctx_audio || null);
+        const btn = document.getElementById('btn-play-ctx');
+        speakArabic(queue[0].ctx_ar, queue[0].ctx_audio || null, btn);
     }
 
     function renderEpisodesBar() {
@@ -217,6 +251,7 @@
     }
 
     function selectEpisode(epKey) {
+        stopAllAudio();
         currentEpisode = epKey;
         restart();
     }
@@ -270,8 +305,7 @@
     }
 
     function answer(known) {
-        window.speechSynthesis?.cancel();
-        if (currentAudioPlayer) currentAudioPlayer.pause();
+        stopAllAudio();
         const current = queue.shift();
         if (known) {
             learnedCount++;
@@ -282,11 +316,14 @@
     }
 
     function restart() {
+        stopAllAudio();
         queue = [...episodesData[currentEpisode].words];
         learnedCount = 0;
         document.getElementById('card-area').style.display = 'flex';
         document.getElementById('controls').style.display = 'grid';
         document.getElementById('done-screen').style.display = 'none';
+        document.querySelectorAll('.lang-switch button').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + currentLang).classList.add('active');
         renderEpisodesBar();
         renderCard();
     }
