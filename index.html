@@ -28,11 +28,11 @@
         .ep-btn { white-space: nowrap; background: var(--card); border: 1px solid rgba(255,255,255,0.08); color: var(--muted); padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
         .ep-btn.active { background: rgba(212, 175, 55, 0.15); border-color: var(--gold); color: var(--gold); font-weight: 600; }
 
-        .progress-bar { width: 100%; height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
+        .progress-bar { width: 100%; height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
         .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s ease; }
 
-        .card-container { perspective: 1000px; flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
-        .card { width: 100%; max-width: 400px; min-height: 340px; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1); cursor: pointer; }
+        .card-container { perspective: 1000px; flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+        .card { width: 100%; max-width: 400px; min-height: 330px; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4, 0.2, 0.2, 1); cursor: pointer; }
         .card.flipped { transform: rotateY(180deg); }
         .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; background: var(--card); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
         .card-back { transform: rotateY(180deg); justify-content: space-between; }
@@ -69,7 +69,29 @@
         .context-ar { font-size: 19px; direction: rtl; color: #fff; margin-bottom: 6px; }
         .context-tr { font-size: 13px; color: var(--muted); }
 
-        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 400px; width: 100%; margin: 0 auto; }
+        /* Нижняя панель с кнопками навигации < и > */
+        .bottom-area { max-width: 400px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+        .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .nav-arrow {
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text);
+            width: 54px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+        }
+        .nav-arrow:active:not(:disabled) { transform: scale(0.94); border-color: var(--gold); color: var(--gold); }
+        .nav-arrow:disabled { opacity: 0.25; cursor: not-allowed; }
+        .nav-label { font-size: 13px; color: var(--muted); text-align: center; flex: 1; }
+
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
         .btn { padding: 14px; border: none; border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
         .btn:active { opacity: 0.8; }
         .btn-hard { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
@@ -118,7 +140,14 @@
     </div>
 </div>
 
-<div class="controls" id="controls"></div>
+<div class="bottom-area" id="bottom-area">
+    <div class="nav-row">
+        <button class="nav-arrow" id="btn-prev" onclick="prevCard()" title="Назад">&lt;</button>
+        <div class="nav-label" id="nav-hint">Листать слова</div>
+        <button class="nav-arrow" id="btn-next" onclick="nextCard()" title="Вперед">&gt;</button>
+    </div>
+    <div class="controls" id="controls"></div>
+</div>
 
 <div class="done-screen" id="done-screen">
     <h2>Ма ша Аллах! 🎉</h2>
@@ -159,15 +188,16 @@
     };
 
     const uiText = {
-        ru: { tap: "Нажмите на карточку, чтобы перевернуть", root: "Корень", flip: "Показать перевод", hard: "Повторить еще", easy: "Запомнил", done: "Вы повторили все слова этого выпуска!", restart: "Повторить заново", listen: "Слушать", phrase: "Озвучить фразу" },
-        en: { tap: "Tap card to flip", root: "Root", flip: "Show translation", hard: "Repeat again", easy: "Got it", done: "You have reviewed all words in this episode!", restart: "Restart", listen: "Listen", phrase: "Play phrase" },
-        az: { tap: "Çevirmək üçün karta toxunun", root: "Kök", flip: "Tərcüməni göstər", hard: "Yenidən təkrarla", easy: "Yadda saxladım", done: "Bu buraxılışdakı bütün sözləri təkrarladınız!", restart: "Yenidən başla", listen: "Dinlə", phrase: "Cümləni dinlə" }
+        ru: { tap: "Нажмите на карточку, чтобы перевернуть", root: "Корень", flip: "Показать перевод", hard: "Повторить еще", easy: "Запомнил", done: "Вы повторили все слова этого выпуска!", restart: "Повторить заново", listen: "Слушать", phrase: "Озвучить фразу", nav: "Навигация по словам" },
+        en: { tap: "Tap card to flip", root: "Root", flip: "Show translation", hard: "Repeat again", easy: "Got it", done: "You have reviewed all words in this episode!", restart: "Restart", listen: "Listen", phrase: "Play phrase", nav: "Word navigation" },
+        az: { tap: "Çevirmək üçün karta toxunun", root: "Kök", flip: "Tərcüməni göstər", hard: "Yenidən təkrarla", easy: "Yadda saxladım", done: "Bu buraxılışdakı bütün sözləri təkrarladınız!", restart: "Yenidən başla", listen: "Dinlə", phrase: "Cümləni dinlə", nav: "Sözlər üzrə keçid" }
     };
 
     const urlParams = new URLSearchParams(window.location.search);
     let currentEpisode = episodesData[urlParams.get('ep')] ? urlParams.get('ep') : 'umrah';
     let currentLang = ['ru', 'en', 'az'].includes(urlParams.get('lang')) ? urlParams.get('lang') : 'ru';
     let queue = [];
+    let historyStack = []; // История для кнопки "<"
     let learnedCount = 0;
     let isFlipped = false;
     let currentAudioPlayer = null;
@@ -256,7 +286,7 @@
         const totalWords = episodesData[currentEpisode].words.length;
         if (queue.length === 0) {
             document.getElementById('card-area').style.display = 'none';
-            document.getElementById('controls').style.display = 'none';
+            document.getElementById('bottom-area').style.display = 'none';
             document.getElementById('done-screen').style.display = 'flex';
             document.getElementById('done-text').innerText = uiText[currentLang].done;
             document.getElementById('restart-btn').innerText = uiText[currentLang].restart;
@@ -271,13 +301,18 @@
         document.getElementById('listen-word-txt').innerText = uiText[currentLang].listen;
         document.getElementById('listen-ctx-txt').innerText = uiText[currentLang].phrase;
         document.getElementById('tap-hint').innerText = uiText[currentLang].tap;
+        document.getElementById('nav-hint').innerText = uiText[currentLang].nav;
         document.getElementById('word-root').innerText = `${uiText[currentLang].root}: ${item.root}`;
         document.getElementById('word-tr').innerText = item.tr[currentLang];
         document.getElementById('ctx-ar').innerText = item.ctx_ar;
         document.getElementById('ctx-tr').innerText = item.ctx_tr[currentLang];
 
-        document.getElementById('counter').innerText = `${learnedCount + 1} / ${totalWords}`;
+        document.getElementById('counter').innerText = `${Math.min(learnedCount + 1, totalWords)} / ${totalWords}`;
         document.getElementById('progress').style.width = `${(learnedCount / totalWords) * 100}%`;
+
+        // Состояние кнопок < и >
+        document.getElementById('btn-prev').disabled = historyStack.length === 0;
+        document.getElementById('btn-next').disabled = queue.length <= 1;
 
         document.getElementById('controls').innerHTML = `<button class="btn btn-flip" onclick="flipCard()">${uiText[currentLang].flip}</button>`;
     }
@@ -292,8 +327,29 @@
         `;
     }
 
+    // Кнопка "<" — вернуться к предыдущему слову
+    function prevCard() {
+        if (historyStack.length === 0) return;
+        stopAllAudio();
+        const prevState = historyStack.pop();
+        queue = prevState.queue;
+        learnedCount = prevState.learnedCount;
+        renderCard();
+    }
+
+    // Кнопка ">" — пропустить текущее слово вперед (перенести в конец колоды)
+    function nextCard() {
+        if (queue.length <= 1) return;
+        stopAllAudio();
+        historyStack.push({ queue: [...queue], learnedCount });
+        const current = queue.shift();
+        queue.push(current);
+        renderCard();
+    }
+
     function answer(known) {
         stopAllAudio();
+        historyStack.push({ queue: [...queue], learnedCount });
         const current = queue.shift();
         if (known) {
             learnedCount++;
@@ -306,9 +362,10 @@
     function restart() {
         stopAllAudio();
         queue = [...episodesData[currentEpisode].words];
+        historyStack = [];
         learnedCount = 0;
         document.getElementById('card-area').style.display = 'flex';
-        document.getElementById('controls').style.display = 'grid';
+        document.getElementById('bottom-area').style.display = 'flex';
         document.getElementById('done-screen').style.display = 'none';
         document.querySelectorAll('.lang-switch button').forEach(b => b.classList.remove('active'));
         document.getElementById('btn-' + currentLang).classList.add('active');
