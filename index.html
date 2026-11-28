@@ -130,8 +130,6 @@
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.expand(); }
 
-    // Поля audio и ctx_audio прописаны заранее.
-    // Если MP3-файлы еще не загружены в папку audio/ на GitHub, плеер автоматически включит онлайн-озвучку.
     const episodesData = {
         umrah: {
             title: { ru: "🕌 1. Умра", en: "🕌 1. Umrah", az: "🕌 1. Ümrə" },
@@ -184,7 +182,6 @@
         document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('playing'));
     }
 
-    // 3-уровневая озвучка: 1) локальный MP3 -> 2) онлайн Audio TTS -> 3) системный speechSynthesis
     function speakArabic(text, mp3Url, btnElement) {
         stopAllAudio();
         if (btnElement) btnElement.classList.add('playing');
@@ -193,23 +190,14 @@
             if (btnElement) btnElement.classList.remove('playing');
         };
 
-        const playOnlineTTS = () => {
-            const ttsUrl = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=${encodeURIComponent(text)}`;
-            const onlineAudio = new Audio(ttsUrl);
-            currentAudioPlayer = onlineAudio;
-            onlineAudio.onended = clearGlow;
-            onlineAudio.onerror = () => playBrowserTTS(text, clearGlow);
-            onlineAudio.play().catch(() => playBrowserTTS(text, clearGlow));
-        };
-
         if (mp3Url) {
             const localAudio = new Audio(mp3Url);
             currentAudioPlayer = localAudio;
             localAudio.onended = clearGlow;
-            localAudio.onerror = playOnlineTTS;
-            localAudio.play().catch(playOnlineTTS);
+            localAudio.onerror = () => playBrowserTTS(text, clearGlow);
+            localAudio.play().catch(() => playBrowserTTS(text, clearGlow));
         } else {
-            playOnlineTTS();
+            playBrowserTTS(text, clearGlow);
         }
     }
 
